@@ -154,9 +154,10 @@ class Qwen25_VLForConditionalGeneration_TextEncoder:
 
     @torch.no_grad()
     def infer(self, text, image_list=None):
+        encoder_device = torch.device("cpu") if self.cpu_offload else torch.device(AI_DEVICE)
         if self.cpu_offload:
             if not hasattr(self, "device_map") or self.device_map == AI_DEVICE:
-                self.text_encoder.to(AI_DEVICE)
+                self.text_encoder.to(encoder_device)
 
         if self.is_layered:
             text = [self.get_image_caption(image_list[0])]
@@ -204,7 +205,7 @@ class Qwen25_VLForConditionalGeneration_TextEncoder:
                 images=condition_image_list,
                 padding=True,
                 return_tensors="pt",
-            ).to(AI_DEVICE)
+            ).to(encoder_device)
 
             encoder_hidden_states = self.text_encoder(
                 input_ids=model_inputs.input_ids,
@@ -218,7 +219,7 @@ class Qwen25_VLForConditionalGeneration_TextEncoder:
             drop_idx = self.prompt_template_encode_start_idx
             txt = [template.format(e) for e in text]
 
-            model_inputs = self.tokenizer(txt, max_length=self.tokenizer_max_length + drop_idx, padding=True, truncation=True, return_tensors="pt").to(AI_DEVICE)
+            model_inputs = self.tokenizer(txt, max_length=self.tokenizer_max_length + drop_idx, padding=True, truncation=True, return_tensors="pt").to(encoder_device)
             encoder_hidden_states = self.text_encoder(
                 input_ids=model_inputs.input_ids,
                 attention_mask=model_inputs.attention_mask,
