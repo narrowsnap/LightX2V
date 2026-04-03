@@ -16,6 +16,12 @@
 - 显存是否足够
 - Attention 后端是否与当前 GPU 匹配
 
+另外，当前机器上还存在本地原始模型目录：
+
+- `/mnt/data/users/zhouyang/animate/Z-Image`
+
+我已经补了一个默认使用这个本地目录的 Docker 入口，适合直接跑原始 `Z-Image`。
+
 ## 当前仓库支持范围
 
 当前 `LightX2V` 仓库里已经内置了 `Z-Image-Turbo` 的接入，入口包括：
@@ -27,7 +33,7 @@
 注意：
 
 - 当前仓库现成脚本和界面入口针对的是 `Z-Image-Turbo` 文生图
-- 如果你要用的是官方仓库中的原始 `Z-Image` 50 步模型，而不是 `Z-Image-Turbo`，更适合直接按官方仓库的 native / diffusers 方式运行
+- 当前仓库的 `z_image` runner 也能直接读取原始 `Z-Image` 目录结构
 - 我检查了 `Tongyi-MAI/Z-Image` 官方仓库，仓库中没有 `Dockerfile` 或 `docker-compose` 文件；这里的 Docker 支持来自 `LightX2V` 镜像，而不是 `Z-Image` 官方仓库直接提供的容器方案
 
 ## 为什么默认用 `torch_sdpa`
@@ -43,6 +49,34 @@
 - `DiT FP8`
 
 同时把 attention 改成了更稳妥的 `torch_sdpa`，更适合这台机器先跑通。
+
+## 使用本地原始 Z-Image 模型
+
+如果你要直接使用宿主机上的原始模型目录：
+
+- `/mnt/data/users/zhouyang/animate/Z-Image`
+
+执行：
+
+```bash
+bash scripts/z_image/z_image_t2i_local_docker.sh
+```
+
+默认行为：
+
+- 容器镜像：`lightx2v/lightx2v:26011201-cu128`
+- 宿主机模型根目录：`/mnt/data/users/zhouyang/animate`
+- 容器内模型路径：`/workspace/models/Z-Image`
+- 配置文件：`configs/z_image/z_image_t2i_offload_torch_sdpa.json`
+- 输出图片：`save_results/z_image_local_docker.png`
+
+这个入口对应的是原始 `Z-Image`，默认参数更接近官方推荐：
+
+- `infer_steps=40`
+- `guidance_scale=4.0`
+- `enable_cfg=true`
+- `cpu_offload=true`
+- `attn_type=torch_sdpa`
 
 ## 直接运行
 
@@ -97,7 +131,7 @@ bash scripts/z_image/z_image_turbo_t2i_offload_docker.sh
 - **Docker 环境支持**
 - **运行 `Z-Image-Turbo` 有较大概率可行**
 - **优先使用当前新增的 offload 配置，而不是直接上默认 `flash_attn3` 配置**
-- **原始 `Z-Image` 50 步模型比 Turbo 更重，虽然 Docker 也能承载，但是否在 24GB 显存下稳定高效运行，当前没有做完整实测**
+- **原始 `Z-Image` 50 步模型比 Turbo 更重；在 `RTX A5000 24GB` 上建议先使用我新增的 `40 steps + cpu_offload + torch_sdpa` 配置**
 
 ## 相关链接
 
