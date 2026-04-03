@@ -1,5 +1,5 @@
 import random
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -76,3 +76,31 @@ class TaskResponse(BaseModel):
 class StopTaskResponse(BaseModel):
     stop_status: str
     reason: str
+
+
+class OpenAIImageGenerationRequest(BaseModel):
+    prompt: str = Field(..., description="Text prompt")
+    model: Optional[str] = Field(None, description="Requested model name")
+    background: Optional[str] = Field(None, description="Background mode, ignored by current backend")
+    moderation: Optional[str] = Field(None, description="Moderation mode, ignored by current backend")
+    n: int = Field(1, description="Number of images to generate")
+    quality: Optional[str] = Field(None, description="Quality hint, ignored by current backend")
+    response_format: Literal["url", "b64_json"] = Field("url", description="OpenAI-compatible image response format")
+    size: str = Field("1024x1024", description="Requested image size, used to derive aspect ratio")
+    style: Optional[str] = Field(None, description="Style hint, ignored by current backend")
+    user: Optional[str] = Field(None, description="User identifier")
+    negative_prompt: str = Field("", description="LightX2V extension field")
+    infer_steps: int = Field(40, description="LightX2V extension field")
+    seed: int = Field(default_factory=generate_random_seed, description="Random seed")
+    timeout_seconds: int = Field(600, description="Synchronous generation timeout in seconds")
+
+
+class OpenAIImageData(BaseModel):
+    url: Optional[str] = None
+    b64_json: Optional[str] = None
+    revised_prompt: Optional[str] = None
+
+
+class OpenAIImageGenerationResponse(BaseModel):
+    created: int
+    data: list[OpenAIImageData]

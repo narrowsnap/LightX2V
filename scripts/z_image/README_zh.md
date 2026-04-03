@@ -78,6 +78,70 @@ bash scripts/z_image/z_image_t2i_local_docker.sh
 - `cpu_offload=true`
 - `attn_type=torch_sdpa`
 
+## OpenAI 兼容图片接口
+
+我已经给服务端补了一个最小可用的 OpenAI 兼容图片接口：
+
+- `POST /v1/images/generations`
+
+目前支持：
+
+- `prompt`
+- `model`
+- `size`
+- `response_format`
+- `n`
+- `negative_prompt`：这是 LightX2V 扩展字段
+- `infer_steps`：这是 LightX2V 扩展字段
+- `seed`：这是 LightX2V 扩展字段
+
+当前限制：
+
+- 只支持 `n=1`
+- 当前只做了 `images/generations`
+- `response_format` 支持 `url` 和 `b64_json`
+- 实际底层仍然是当前服务启动时绑定的模型；如果你是用 `Z-Image` 启动服务，这个接口背后就是 `Z-Image`
+
+启动方式：
+
+```bash
+bash scripts/server/start_server_z_image_openai_docker.sh
+```
+
+默认映射：
+
+- 宿主机模型目录：`/mnt/data/users/zhouyang/animate`
+- 容器内模型路径：`/workspace/models/Z-Image`
+- 服务地址：`http://127.0.0.1:8000`
+
+调用示例：
+
+```bash
+curl http://127.0.0.1:8000/v1/images/generations \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "z-image",
+    "prompt": "电影级人像摄影，两名年轻亚洲女性站在灰色背景前，真实皮肤质感，高级时尚杂志封面感",
+    "size": "1024x1792",
+    "response_format": "url",
+    "infer_steps": 40,
+    "negative_prompt": "低质量，模糊，畸形手部，多余手指"
+  }'
+```
+
+如果你需要 `b64_json`：
+
+```bash
+curl http://127.0.0.1:8000/v1/images/generations \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "z-image",
+    "prompt": "一只站在月球上的橘猫，电影感，超高细节",
+    "size": "1024x1024",
+    "response_format": "b64_json"
+  }'
+```
+
 ## 直接运行
 
 先确保本机已有镜像；当前机器已经有：
