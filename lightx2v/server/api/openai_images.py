@@ -8,10 +8,17 @@ from fastapi import APIRouter, HTTPException, Request
 from loguru import logger
 
 from .deps import get_services
+from ..config import server_config
 from ..schema import ImageTaskRequest, OpenAIImageData, OpenAIImageGenerationRequest, OpenAIImageGenerationResponse
 from ..task_manager import TaskStatus, task_manager
 
 router = APIRouter()
+
+
+def _get_public_base_url(request: Request) -> str:
+    if server_config.public_base_url:
+        return server_config.public_base_url
+    return str(request.base_url).rstrip("/")
 
 
 def _normalize_size_to_aspect_ratio(size: str) -> str:
@@ -119,7 +126,7 @@ async def create_openai_image_generation(request: Request, message: OpenAIImageG
             data = [OpenAIImageData(b64_json=image_base64, revised_prompt=message.prompt)]
         else:
             relative_path = quote(output_path.name)
-            image_url = str(request.base_url).rstrip("/") + f"/v1/files/download/{relative_path}"
+            image_url = _get_public_base_url(request) + f"/v1/files/download/{relative_path}"
             data = [OpenAIImageData(url=image_url, revised_prompt=message.prompt)]
 
         return OpenAIImageGenerationResponse(created=int(time.time()), data=data)

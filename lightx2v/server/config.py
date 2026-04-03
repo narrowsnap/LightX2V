@@ -9,6 +9,7 @@ from loguru import logger
 class ServerConfig:
     host: str = "0.0.0.0"
     port: int = 8000
+    public_base_url: str | None = None
     max_queue_size: int = 10
 
     task_timeout: int = 300
@@ -34,6 +35,9 @@ class ServerConfig:
                 config.port = int(env_port)
             except ValueError:
                 logger.warning(f"Invalid port in environment: {env_port}")
+
+        if env_public_base_url := os.environ.get("LIGHTX2V_PUBLIC_BASE_URL"):
+            config.public_base_url = env_public_base_url.rstrip("/")
 
         if env_queue_size := os.environ.get("LIGHTX2V_MAX_QUEUE_SIZE"):
             try:

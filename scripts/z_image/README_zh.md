@@ -112,12 +112,23 @@ bash scripts/server/start_server_z_image_openai_docker.sh
 
 - 宿主机模型目录：`/mnt/data/users/zhouyang/animate`
 - 容器内模型路径：`/workspace/models/Z-Image`
-- 服务地址：`http://127.0.0.1:8000`
+- 服务监听：`0.0.0.0:8000`
+- 本机访问：`http://127.0.0.1:8000`
+- 内网访问：`http://<服务器内网IP>:8000`
+
+如果你希望接口返回的图片下载地址固定为某个内网地址，启动时显式传入：
+
+```bash
+PUBLIC_BASE_URL=http://<服务器内网IP>:8000 \
+bash scripts/server/start_server_z_image_openai_docker.sh
+```
+
+这样 `response_format=url` 时返回的 `url` 会固定使用这个基地址，而不是根据请求头自动推断。
 
 调用示例：
 
 ```bash
-curl http://127.0.0.1:8000/v1/images/generations \
+curl http://<服务器内网IP>:8000/v1/images/generations \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "z-image",
@@ -132,7 +143,7 @@ curl http://127.0.0.1:8000/v1/images/generations \
 如果你需要 `b64_json`：
 
 ```bash
-curl http://127.0.0.1:8000/v1/images/generations \
+curl http://<服务器内网IP>:8000/v1/images/generations \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "z-image",

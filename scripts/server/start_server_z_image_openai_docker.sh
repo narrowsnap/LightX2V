@@ -8,6 +8,7 @@ model_path="${MODEL_PATH:-/workspace/models/Z-Image}"
 config_json="${CONFIG_JSON:-/workspace/LightX2V/configs/z_image/z_image_t2i_offload_torch_sdpa.json}"
 port="${PORT:-8000}"
 host="${HOST:-0.0.0.0}"
+public_base_url="${PUBLIC_BASE_URL:-}"
 cache_dir="${CACHE_DIR:-/workspace/LightX2V/server_cache}"
 extra_docker_args="${EXTRA_DOCKER_ARGS:-}"
 
@@ -16,6 +17,7 @@ docker run --rm --gpus all --ipc=host \
   -e LIGHTX2V_HOST="${host}" \
   -e LIGHTX2V_PORT="${port}" \
   -e LIGHTX2V_CACHE_DIR="${cache_dir}" \
+  -e LIGHTX2V_PUBLIC_BASE_URL="${public_base_url}" \
   -v "${repo_root}:/workspace/LightX2V" \
   -v "${models_root}:/workspace/models" \
   ${extra_docker_args} \
