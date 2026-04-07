@@ -7,7 +7,7 @@ from loguru import logger
 
 from ...schema import TaskResponse, VideoTaskRequest
 from ...task_manager import task_manager
-from ..deps import get_services, validate_url_async
+from ..deps import ensure_inference_ready, get_services, validate_url_async
 
 router = APIRouter()
 
@@ -20,6 +20,8 @@ def _write_file_sync(file_path: Path, content: bytes) -> None:
 @router.post("/", response_model=TaskResponse)
 async def create_video_task(message: VideoTaskRequest):
     try:
+        ensure_inference_ready()
+
         if hasattr(message, "image_path") and message.image_path and message.image_path.startswith("http"):
             if not await validate_url_async(message.image_path):
                 raise HTTPException(status_code=400, detail=f"Image URL is not accessible: {message.image_path}")
@@ -94,6 +96,8 @@ async def create_video_task_form(
     )
 
     try:
+        ensure_inference_ready()
+
         task_id = task_manager.create_task(message)
         message.task_id = task_id
 

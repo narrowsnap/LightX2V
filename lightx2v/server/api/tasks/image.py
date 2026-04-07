@@ -8,7 +8,7 @@ from loguru import logger
 
 from ...schema import ImageTaskRequest, TaskResponse
 from ...task_manager import TaskStatus, task_manager
-from ..deps import get_services, validate_url_async
+from ..deps import ensure_inference_ready, get_services, validate_url_async
 from .common import _stream_file_response
 
 router = APIRouter()
@@ -65,6 +65,8 @@ async def _watch_client_disconnect(request: Request, task_id: str, poll_interval
 @router.post("/", response_model=TaskResponse)
 async def create_image_task(message: ImageTaskRequest):
     try:
+        ensure_inference_ready()
+
         if hasattr(message, "image_path") and message.image_path and message.image_path.startswith("http"):
             if not await validate_url_async(message.image_path):
                 raise HTTPException(status_code=400, detail=f"Image URL is not accessible: {message.image_path}")
@@ -101,6 +103,8 @@ async def create_image_task_sync(
 
     task_id = None
     try:
+        ensure_inference_ready()
+
         if hasattr(message, "image_path") and message.image_path and message.image_path.startswith("http"):
             if not await validate_url_async(message.image_path):
                 raise HTTPException(status_code=400, detail=f"Image URL is not accessible: {message.image_path}")
@@ -184,6 +188,8 @@ async def create_image_task_form(
     )
 
     try:
+        ensure_inference_ready()
+
         task_id = task_manager.create_task(message)
         message.task_id = task_id
 

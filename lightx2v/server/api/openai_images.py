@@ -7,7 +7,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request
 from loguru import logger
 
-from .deps import get_services
+from .deps import ensure_inference_ready, get_services
 from ..config import server_config
 from ..schema import ImageTaskRequest, OpenAIImageData, OpenAIImageGenerationRequest, OpenAIImageGenerationResponse
 from ..task_manager import TaskStatus, task_manager
@@ -86,6 +86,11 @@ async def create_openai_image_generation(request: Request, message: OpenAIImageG
 
     if message.timeout_seconds <= 0:
         raise HTTPException(status_code=400, detail="timeout_seconds must be > 0")
+
+    try:
+        ensure_inference_ready()
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
 
     aspect_ratio = _normalize_size_to_aspect_ratio(message.size)
     image_request = ImageTaskRequest(

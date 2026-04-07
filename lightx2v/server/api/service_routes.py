@@ -8,7 +8,15 @@ router = APIRouter()
 
 @router.get("/status")
 async def get_service_status():
-    return task_manager.get_service_status()
+    services = get_services()
+    inference_status = None
+    if services.inference_service is not None:
+        inference_status = services.inference_service.get_status()
+
+    return {
+        **task_manager.get_service_status(),
+        "inference_status": inference_status,
+    }
 
 
 @router.get("/metadata")

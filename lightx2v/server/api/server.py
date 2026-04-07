@@ -2,16 +2,18 @@ import asyncio
 import threading
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from fastapi import FastAPI
 from loguru import logger
 from starlette.responses import RedirectResponse
 
-from ..services import DistributedInferenceService
 from ..task_manager import TaskStatus, task_manager
 from .deps import ServiceContainer, get_services
 from .router import create_api_router
+
+if TYPE_CHECKING:
+    from ..services.inference.service import DistributedInferenceService
 
 
 class ApiServer:
@@ -83,9 +85,9 @@ class ApiServer:
             from ..schema import ImageTaskRequest
 
             if isinstance(message, ImageTaskRequest):
-                generation_service = services.image_service
+                generation_service = services.get_image_service()
             else:
-                generation_service = services.video_service
+                generation_service = services.get_video_service()
 
             result = await generation_service.generate_with_stop_event(message, task_info.stop_event)
 
@@ -107,7 +109,7 @@ class ApiServer:
             if lock_acquired:
                 task_manager.release_processing_lock(task_id)
 
-    def initialize_services(self, cache_dir: Path, inference_service: DistributedInferenceService):
+    def initialize_services(self, cache_dir: Path, inference_service: "DistributedInferenceService"):
         container = ServiceContainer.get_instance()
         container.initialize(cache_dir, inference_service, self.max_queue_size)
         self._ensure_processing_thread_running()

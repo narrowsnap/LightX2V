@@ -1,6 +1,7 @@
 import os
 import signal
 import sys
+import threading
 from pathlib import Path
 
 import uvicorn
@@ -8,7 +9,6 @@ from loguru import logger
 
 from .api import ApiServer
 from .config import server_config
-from .services import DistributedInferenceService
 
 _shutdown_requested = False
 
@@ -43,23 +43,36 @@ def run_server(args):
         if not server_config.validate():
             raise RuntimeError("Invalid server configuration")
 
-        inference_service = DistributedInferenceService()
-        if not inference_service.start_distributed_inference(args):
-            raise RuntimeError("Failed to start distributed inference service")
-        logger.info(f"Rank {rank}: Inference service started successfully")
-
         if rank == 0:
+            from .services.inference.service import DistributedInferenceService
+
             cache_dir = Path(server_config.cache_dir)
             cache_dir.mkdir(parents=True, exist_ok=True)
 
+            inference_service = DistributedInferenceService()
             api_server = ApiServer(max_queue_size=server_config.max_queue_size)
             api_server.initialize_services(cache_dir, inference_service)
 
             app = api_server.get_app()
 
+            def _start_inference_service():
+                if not inference_service.start_distributed_inference(args):
+                    logger.error("Failed to start distributed inference service")
+                else:
+                    logger.info(f"Rank {rank}: Inference service started successfully")
+
+            startup_thread = threading.Thread(target=_start_inference_service, daemon=True)
+            startup_thread.start()
+
             logger.info(f"Starting FastAPI server on {server_config.host}:{server_config.port}")
             uvicorn.run(app, host=server_config.host, port=server_config.port, log_level="info")
         else:
+            from .services.inference.service import DistributedInferenceService
+
+            inference_service = DistributedInferenceService()
+            if not inference_service.start_distributed_inference(args):
+                raise RuntimeError("Failed to start distributed inference service")
+            logger.info(f"Rank {rank}: Inference service started successfully")
             logger.info(f"Rank {rank}: Starting worker loop")
             import asyncio
 
